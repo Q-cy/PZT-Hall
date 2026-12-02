@@ -4,6 +4,7 @@
 
 import csv
 import os
+import re
 import time
 
 from tactile_sensor import (
@@ -25,6 +26,26 @@ DATA_DIR = os.path.normpath(
         "data",
     )
 )
+
+
+def make_data_filename():
+    """生成递增编号的数据文件名：tactile_data_年月日_N.csv
+
+    N为当天已有的最大序号+1，当天第一个文件为 _1，第二个为 _2，以此类推
+    """
+
+    date_str = time.strftime("%Y%m%d")
+    max_index = 0
+
+    for filename in os.listdir(DATA_DIR):
+        match = re.fullmatch(
+            f"tactile_data_{date_str}_(\\d+)\\.csv",
+            filename,
+        )
+        if match:
+            max_index = max(max_index, int(match.group(1)))
+
+    return f"tactile_data_{date_str}_{max_index + 1}.csv"
 
 
 def format_piezoresistance(piezoresistance_data):
@@ -67,10 +88,7 @@ def main():
     latest_payload_len = None
 
     os.makedirs(DATA_DIR, exist_ok=True)
-    csv_filename = os.path.join(
-        DATA_DIR,
-        time.strftime("tactile_data_%Y%m%d_%H%M%S.csv"),
-    )
+    csv_filename = os.path.join(DATA_DIR, make_data_filename())
     csv_file = open(csv_filename, "w", newline="")
     csv_writer = csv.writer(csv_file)
     csv_writer.writerow(build_csv_header())
